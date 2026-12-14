@@ -1,0 +1,248 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Discord Webhook Manager</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b0d14;color:#fff;
+ font-family:Arial,sans-serif;display:flex;min-height:100vh
+}
+.sidebar{
+ width:230px;background:#111522;padding:25px 16px;
+ border-right:1px solid #252a3a
+}
+.logo{font-size:21px;font-weight:bold;color:#8294ff;margin-bottom:35px}
+.nav{
+ padding:13px;margin:7px 0;border-radius:8px;
+ color:#aab0c5;cursor:pointer
+}
+.nav:hover,.nav.active{background:#252d49;color:white}
+main{flex:1;padding:35px;max-width:1000px}
+h1{margin-top:0;font-size:27px}
+.subtitle{color:#8992aa;margin-bottom:30px}
+.panel{
+ background:#141a29;border:1px solid #293149;
+ border-radius:13px;padding:22px;margin-bottom:22px
+}
+h3{margin-top:0}
+label{display:block;margin:15px 0 8px;color:#b7bfd3;font-size:13px}
+input,textarea,select{
+ width:100%;padding:13px;border-radius:8px;
+ background:#0c1120;border:1px solid #303950;
+ color:white;outline:none;font-size:14px
+}
+textarea{resize:vertical;min-height:100px}
+button{
+ background:#6879ee;color:white;border:0;
+ padding:12px 17px;border-radius:8px;
+ cursor:pointer;font-weight:bold;margin-top:14px
+}
+button:hover{background:#5364d7}
+.secondary{background:#303950}
+.status{font-size:13px;color:#aab0c5;margin-top:12px}
+.preview{
+ border-left:4px solid #7889ff;
+ background:#0d1220;padding:16px;border-radius:7px;
+ margin-top:15px
+}
+.hidden{display:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+@media(max-width:700px){
+ body{display:block}.sidebar{width:100%;display:flex;gap:8px;overflow:auto}
+ .logo{display:none}.nav{white-space:nowrap}
+ main{padding:20px}.grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+ <div class="logo">✦ Webhook Manager</div>
+ <div class="nav active" onclick="showPage('dashboard',this)">⌂ Dashboard</div>
+ <div class="nav" onclick="showPage('messages',this)">✉ Messages</div>
+ <div class="nav" onclick="showPage('embeds',this)">▣ Embeds</div>
+ <div class="nav" onclick="showPage('settings',this)">⚙ Settings</div>
+</aside>
+
+<main>
+<section id="dashboard">
+ <h1>Dashboard</h1>
+ <p class="subtitle">Manage your Discord webhook.</p>
+
+ <div class="panel">
+  <h3>Webhook Connection</h3>
+  <label>Discord Webhook URL</label>
+  <input id="webhook" type="password" placeholder="Paste your webhook URL">
+  <button onclick="connect()">Connect Webhook</button>
+  <button class="secondary" onclick="testWebhook()">Test Webhook</button>
+  <p class="status" id="connection">Not connected</p>
+ </div>
+
+ <div class="panel">
+  <h3>Quick Message</h3>
+  <label>Message</label>
+  <textarea id="quickMessage" placeholder="Write something..."></textarea>
+  <button onclick="sendQuick()">Send Message</button>
+ </div>
+</section>
+
+<section id="messages" class="hidden">
+ <h1>Messages</h1>
+ <p class="subtitle">Send custom messages to your Discord channel.</p>
+ <div class="panel">
+  <label>Bot Username</label>
+  <input id="username" placeholder="Webhook Manager">
+  <label>Avatar URL (optional)</label>
+  <input id="avatar" placeholder="https://example.com/avatar.png">
+  <label>Message Content</label>
+  <textarea id="message" placeholder="Your message..."></textarea>
+  <button onclick="sendMessage()">Send Message</button>
+ </div>
+</section>
+
+<section id="embeds" class="hidden">
+ <h1>Embed Builder</h1>
+ <p class="subtitle">Create custom Discord embeds.</p>
+ <div class="panel">
+  <label>Embed Title</label>
+  <input id="embedTitle" placeholder="Announcement">
+  <label>Description</label>
+  <textarea id="embedDescription" placeholder="Embed description..."></textarea>
+  <label>Color</label>
+  <input id="embedColor" type="color" value="#7889ff">
+  <label>Footer</label>
+  <input id="embedFooter" placeholder="Footer text">
+  <div class="preview" id="preview">
+   <strong id="previewTitle">Embed Preview</strong>
+   <p id="previewDescription">Your description appears here.</p>
+  </div>
+  <button onclick="sendEmbed()">Send Embed</button>
+ </div>
+</section>
+
+<section id="settings" class="hidden">
+ <h1>Settings</h1>
+ <p class="subtitle">Webhook manager settings.</p>
+ <div class="panel">
+  <h3>Announcements</h3>
+  <label>Announcement Message</label>
+  <textarea id="announcement" placeholder="Write announcement..."></textarea>
+  <button onclick="sendAnnouncement()">Send Announcement</button>
+ </div>
+ <div class="panel">
+  <h3>Connection</h3>
+  <button class="secondary" onclick="disconnect()">Disconnect Webhook</button>
+ </div>
+</section>
+</main>
+
+<script>
+let connected = false;
+let webhookURL = "";
+
+function showPage(page,element){
+ document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+ document.getElementById(page).classList.remove('hidden');
+ document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));
+ element.classList.add('active');
+}
+
+function getWebhook(){
+ const url=document.getElementById('webhook').value.trim();
+ if(!url){
+  alert("Enter your webhook URL first.");
+  return null;
+ }
+ if(!/^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\/\d+\/[\w-]+/.test(url)){
+  alert("That doesn't look like a valid Discord webhook URL.");
+  return null;
+ }
+ return url;
+}
+
+function connect(){
+ webhookURL=getWebhook();
+ if(!webhookURL)return;
+ connected=true;
+ document.getElementById('connection').textContent="Webhook URL entered. Ready to test.";
+}
+
+function disconnect(){
+ connected=false;
+ webhookURL="";
+ document.getElementById('webhook').value="";
+ document.getElementById('connection').textContent="Not connected";
+}
+
+async function send(payload){
+ const url=webhookURL || getWebhook();
+ if(!url)return;
+ try{
+  const response=await fetch(url,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(payload)
+  });
+  if(!response.ok)throw new Error("Discord returned "+response.status);
+  alert("Message sent successfully!");
+ }catch(error){
+  alert("Could not send message: "+error.message);
+ }
+}
+
+function testWebhook(){
+ webhookURL=getWebhook();
+ if(webhookURL)send({content:"✅ Webhook connection test successful!"});
+}
+
+function sendQuick(){
+ webhookURL=getWebhook();
+ if(webhookURL)send({content:document.getElementById('quickMessage').value});
+}
+
+function sendMessage(){
+ webhookURL=getWebhook();
+ if(!webhookURL)return;
+ const payload={
+  content:document.getElementById('message').value,
+  username:document.getElementById('username').value || undefined,
+  avatar_url:document.getElementById('avatar').value || undefined
+ };
+ send(payload);
+}
+
+function sendEmbed(){
+ webhookURL=getWebhook();
+ if(!webhookURL)return;
+ const title=document.getElementById('embedTitle').value;
+ const description=document.getElementById('embedDescription').value;
+ const footer=document.getElementById('embedFooter').value;
+ const color=parseInt(document.getElementById('embedColor').value.slice(1),16);
+ send({embeds:[{
+  title,description,color,
+  footer:footer?{text:footer}:undefined
+ }]});
+}
+
+function sendAnnouncement(){
+ webhookURL=getWebhook();
+ if(!webhookURL)return;
+ const message=document.getElementById('announcement').value;
+ send({content:"📢 **ANNOUNCEMENT**\n\n"+message});
+}
+
+['embedTitle','embedDescription'].forEach(id=>{
+ document.getElementById(id).addEventListener('input',()=>{
+  document.getElementById('previewTitle').textContent=
+   document.getElementById('embedTitle').value || "Embed Preview";
+  document.getElementById('previewDescription').textContent=
+   document.getElementById('embedDescription').value || "Your description appears here.";
+ });
+});
+</script>
+</body>
+</html>
